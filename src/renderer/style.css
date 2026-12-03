@@ -245,3 +245,6 @@ button.sw:not([style]).on { color: #0c0d0b; background: #ffb84d; outline: 0; }
 button.tab { border-color: #4a4739; color: #b8b2a0; padding: 5px 0; }
 button.tab.on { background: #ffb84d; border-color: #ffb84d; color: #0c0d0b; }
 .page { display: flex; flex-direction: column; gap: 10px; }
+#app.flip-y { flex-direction: column-reverse; }
+#app.flip-x { align-items: flex-start; }
+#app.flip-y .bubble::after { display: none; }
