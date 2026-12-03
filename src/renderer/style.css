@@ -273,3 +273,10 @@ button.tab.on { background: var(--accent); border-color: var(--accent); color: v
 .msg.mine { align-self: flex-end; border-color: var(--accent); }
 .chat-log::-webkit-scrollbar { width: 6px; }
 .chat-log::-webkit-scrollbar-thumb { background: var(--line); }
+#panel { height: 420px; overflow: hidden; }
+#panel > * { flex: none; }
+#panel > .page { flex: 1; min-height: 0; overflow-y: auto; }
+.page > * { flex: none; }
+.page > .chat-log { flex: 1; height: auto; min-height: 0; }
+.page::-webkit-scrollbar { width: 6px; }
+.page::-webkit-scrollbar-thumb { background: var(--line); }
