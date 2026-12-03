@@ -13,10 +13,10 @@ const SYSTEM_PROMPT =
 const MAX_HISTORY = 8;
 const TIMEOUT_MS = 20000;
 
-function loadEnv(base = process.env, dotenvFile = path.join(__dirname, '..', '..', '.env')) {
+function loadEnv(base = process.env, dotenvFile = path.join(__dirname, '..', '..', '.env'), embeddedFile = './embedded.json') {
   let embedded = {};
   try {
-    embedded = require('./embedded.json');
+    embedded = require(embeddedFile);
   } catch {
     embedded = {};
   }
