@@ -61,6 +61,7 @@ function defaultAnchor() {
   return { x: wa.x + wa.width - 16, y: wa.y + wa.height - 8 };
 }
 
+// anchor — правый нижний угол окна; не даём ему уйти за край экрана
 function clampAnchor(a, w, h) {
   const d = screen.getDisplayNearestPoint({ x: a.x - 1, y: a.y - 1 }).workArea;
   return {
