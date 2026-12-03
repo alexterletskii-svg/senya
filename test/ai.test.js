@@ -63,8 +63,10 @@ test('пустой вопрос и настройка адреса/модели'
 
 test('loadEnv: переменная окружения главнее встроенного ключа', () => {
   const { loadEnv } = require('../src/main/ai');
-  assert.equal(loadEnv({ DEEPSEEK_API_KEY: 'sk-env' }).DEEPSEEK_API_KEY, 'sk-env');
-  assert.equal(loadEnv({}).DEEPSEEK_API_KEY, undefined);
+  // несуществующие файлы: тест не должен видеть настоящий .env и ключ сборки
+  const load = (env) => loadEnv(env, 'нет-такого.env', './нет-такого.json');
+  assert.equal(load({ DEEPSEEK_API_KEY: 'sk-env' }).DEEPSEEK_API_KEY, 'sk-env');
+  assert.equal(load({}).DEEPSEEK_API_KEY, undefined);
 });
 
 test('.env: разбор и чтение ключа', () => {
