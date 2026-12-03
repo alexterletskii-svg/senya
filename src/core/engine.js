@@ -27,12 +27,14 @@ const DEFAULT_SETTINGS = {
   autoDnd: true,
   openAtLogin: false,
   panelAutoCloseSec: 4,
+  theme: 'soft',
   bodyColor: 'violet',
   eyeColor: 'amber',
   eyeShape: 'rect',
 };
 
 const ENUM_SETTINGS = {
+  theme: ['soft', 'light', 'terminal'],
   bodyColor: ['violet', 'teal', 'coral', 'green', 'blue', 'graphite'],
   eyeColor: ['amber', 'cyan', 'green', 'pink', 'white'],
   eyeShape: ['rect', 'round', 'narrow'],
