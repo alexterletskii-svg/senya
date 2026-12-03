@@ -231,9 +231,9 @@ function chatContext() {
 }
 
 async function askAi(text) {
-  send('reminder', { id: Date.now(), kind: 'chat', text: 'Думаю…', actions: [], thinking: true });
+  send('reminder', { id: Date.now(), kind: 'chat', text: 'Думаю…', actions: [], thinking: true, ai: true });
   const r = await chat.ask(text, chatContext());
-  send('reminder', { id: Date.now() + 1, kind: 'chat', text: r.text, actions: [] });
+  send('reminder', { id: Date.now() + 1, kind: 'chat', text: r.text, actions: [], ai: true });
 }
 
 function openEditor() {

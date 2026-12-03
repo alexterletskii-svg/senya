@@ -40,8 +40,19 @@
     appEl.style.bottom = flipY ? 'auto' : `${place.bottom}px`;
     appEl.style.left = flipX ? `${robotRight - 160 - 8}px` : 'auto';
     appEl.style.right = flipX ? 'auto' : `${place.right}px`;
+    placePanel(robotRight, robotBottom);
+  }
+  // меню стоит сбоку от робота: слева, а если там нет места, то справа
+  function placePanel(robotRight, robotBottom) {
+    const menu = $('#panel');
+    if (menu.hidden) return;
+    const left = robotRight - 160 - 12 - menu.offsetWidth;
+    const top = Math.min(robotBottom - menu.offsetHeight, window.innerHeight - menu.offsetHeight - 8);
+    menu.style.left = `${left >= 8 ? left : robotRight + 12}px`;
+    menu.style.top = `${Math.max(8, top)}px`;
   }
   new ResizeObserver(layoutApp).observe(appEl);
+  new ResizeObserver(layoutApp).observe($('#panel'));
   window.addEventListener('resize', layoutApp);
   api.onPlace((p) => { place = p; layoutApp(); });
 
@@ -221,6 +232,9 @@
     P.ask = el('input', { type: 'text', placeholder: 'Спроси Сеню о чём угодно…', maxlength: '300' });
     P.ask.addEventListener('keydown', (e) => { if (e.key === 'Enter') askAi(); });
     P.askHint = el('div', { class: 'hint' });
+    P.log = el('div', { class: 'chat-log' });
+    P.send = el('button', { text: '>', title: 'Отправить', onclick: askAi });
+    renderChat();
 
     P.streak = el('div', { class: 'streak' });
     P.week = el('div', { class: 'week' });
@@ -249,7 +263,7 @@
         P.taskList,
         P.clearDone,
       ]],
-      ['Чат', [P.ask, P.askHint]],
+      ['Чат', [P.log, el('div', { class: 'task-add' }, [P.ask, P.send]), P.askHint]],
       ['Ещё', [
         el('div', { class: 'card' }, [P.streak, P.week, P.weekSum]),
         el('button', { text: 'Конструктор поведения', title: 'Собрать поведение Сени из блоков', onclick: () => api.act('editor:open') }),
@@ -265,6 +279,7 @@
     function showTab(index) {
       pages.forEach((page, i) => { page.hidden = i !== index; });
       buttons.forEach((button, i) => button.classList.toggle('on', i === index));
+      P.log.scrollTop = P.log.scrollHeight;
     }
     showTab(0);
 
@@ -288,9 +303,36 @@
 
   function askAi() {
     const v = P.ask.value.trim();
-    if (!v) return;
+    if (!v || waiting) return;
+    waiting = true;
+    chatLog.push({ mine: true, text: v });
+    renderChat();
     api.act('ai:ask', v);
     P.ask.value = '';
+  }
+
+  // история живёт, пока приложение запущено
+  const chatLog = [];
+  let waiting = false;
+
+  function renderChat() {
+    const items = chatLog.map((m) => el('div', { class: `msg${m.mine ? ' mine' : ''}`, text: m.text }));
+    if (waiting) items.push(el('div', { class: 'msg', text: 'Думаю…' }));
+    if (!items.length) items.push(el('div', { class: 'empty', text: 'Напиши Сене что-нибудь.' }));
+    P.log.replaceChildren(...items);
+    P.send.disabled = waiting;
+    P.log.scrollTop = P.log.scrollHeight;
+  }
+
+  // если чат открыт, ответ идёт только в историю, иначе ещё и всплывает у робота
+  function onAiReply(r) {
+    if (r.thinking) return;
+    waiting = false;
+    chatLog.push({ mine: false, text: r.text });
+    if (chatLog.length > 50) chatLog.splice(0, chatLog.length - 50);
+    renderChat();
+    if (!panel.hidden && !P.log.parentElement.hidden) talk(r.text);
+    else pushBubble(r);
   }
 
   function pomoPrimaryAction() {
@@ -526,6 +568,8 @@
   function togglePanel() {
     cancelAutoClose();
     panel.hidden = !panel.hidden;
+    appEl.classList.toggle('menu-open', !panel.hidden);
+    layoutApp();
     if (!panel.hidden) {
       renderPanel(state);
       scheduleAutoClose();
@@ -668,7 +712,7 @@
   api.onExerciseStart(() => { closeBubble(); Sound.play('work'); });
   api.onSound((name) => Sound.play(name));
   api.onOpenPanel(() => { if (panel.hidden) togglePanel(); });
-  api.onReminder((r) => pushBubble(r));
+  api.onReminder((r) => (r.ai ? onAiReply(r) : pushBubble(r)));
   api.onCelebrate((r) => pushBubble({ kind: 'happy', text: r.text, actions: [] }, { beepOn: false }));
   api.onEyesStart((r) => {
     closeBubble();

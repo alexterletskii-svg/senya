@@ -265,3 +265,11 @@ button.tab.on { background: var(--accent); border-color: var(--accent); color: v
 #app.flip-y { flex-direction: column-reverse; }
 #app.flip-x { align-items: flex-start; }
 #app.flip-y .bubble::after { display: none; }
+#panel { position: fixed; margin: 0; }
+#app.menu-open .bubble { min-width: 0; max-width: 164px; }
+#app.menu-open .bubble::after { right: 76px; }
+.chat-log { display: flex; flex-direction: column; gap: 6px; height: 260px; overflow-y: auto; }
+.msg { align-self: flex-start; max-width: 85%; padding: 5px 8px; border: 1px solid var(--line); border-radius: 10px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; flex: none; user-select: text; }
+.msg.mine { align-self: flex-end; border-color: var(--accent); }
+.chat-log::-webkit-scrollbar { width: 6px; }
+.chat-log::-webkit-scrollbar-thumb { background: var(--line); }
