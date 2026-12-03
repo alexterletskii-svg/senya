@@ -72,10 +72,10 @@ app.whenReady().then(async () => {
 
   await win.webContents.executeJavaScript("document.getElementById('robot-wrap').dispatchEvent(new PointerEvent('pointerdown',{button:0,pointerId:1,screenX:5,screenY:5}));document.getElementById('robot-wrap').dispatchEvent(new PointerEvent('pointerup',{button:0,pointerId:1,screenX:5,screenY:5}));");
   send('state', state({ mood: 'focused', hardHat: true, pomodoro: { phase: 'work', running: true, remainingSec: 1234, cycle: 1 } }));
-  await win.webContents.executeJavaScript("document.querySelector('#panel details').open = true; document.querySelector('.look-row').scrollIntoView(); 0");
-  await sleep(400);
-  await win.webContents.executeJavaScript("document.querySelector('.look-row').scrollIntoView(); 0");
-  await shot('panel');
+  for (let i = 0; i < 4; i++) {
+    await win.webContents.executeJavaScript(`document.querySelectorAll('.tab')[${i}].click(); 0`);
+    await shot(`panel-${i}`);
+  }
 
   await win.webContents.executeJavaScript("document.getElementById('robot-wrap').dispatchEvent(new PointerEvent('pointerdown',{button:0,pointerId:1,screenX:5,screenY:5}));document.getElementById('robot-wrap').dispatchEvent(new PointerEvent('pointerup',{button:0,pointerId:1,screenX:5,screenY:5}));");
   send('state', state({ mood: 'energetic', eyes: { active: true, remainingSec: 14 } }));

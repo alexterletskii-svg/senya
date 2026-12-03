@@ -35,6 +35,8 @@ if (require.main === module) {
   const text = fs.existsSync(envFile) ? fs.readFileSync(envFile, 'utf8') : '';
   const data = collect(process.env, text);
   if (!data.DEEPSEEK_API_KEY) {
+    // удаляем ключ прошлой сборки, иначе он снова попадёт в .exe
+    fs.rmSync(target, { force: true });
     console.log('Ключ не найден ни в .env, ни в переменной окружения: сборка без встроенного ключа');
     process.exit(0);
   }

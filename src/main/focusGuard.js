@@ -35,6 +35,7 @@ function parseLine(line) {
   return { quns: Number(m[1]), mic: m[2] === '1' };
 }
 
+// quns — ответ Windows: 2, 3, 7 — полный экран, 4 — презентация
 function decide({ quns, mic }) {
   if (quns === 4) return { dnd: true, hide: true, reason: 'presentation' };
   if (quns === 2 || quns === 3 || quns === 7) return { dnd: true, hide: true, reason: 'fullscreen' };

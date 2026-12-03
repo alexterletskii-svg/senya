@@ -155,6 +155,7 @@
     if (ttl > 0) current.timer = setTimeout(closeBubble, ttl);
   }
 
+  // реплика того же вида заменяет прежнюю, чтобы напоминания не копились
   function pushBubble(r, { beepOn = true } = {}) {
     const same = (x) => x.kind === r.kind && x.taskId === r.taskId;
     if (current && same(current)) {
@@ -201,47 +202,55 @@
     P.weekSum = el('div', { class: 'hint' });
     P.settings = el('div', { class: 'settings' });
 
+    const tabs = [
+      ['Главное', [
+        el('div', { class: 'card' }, [
+          P.pomoTime, P.pomoPhase,
+          el('div', { class: 'row' }, [P.pomoStart, P.pomoSkip, P.pomoStop]),
+        ]),
+        el('div', { class: 'grid2' }, [
+          el('button', { class: 'ghost', text: 'Разминка', title: 'Упражнение на 30 секунд', onclick: () => api.act('exercise:start') }),
+          el('button', { class: 'ghost', text: 'Глаза', title: 'Гимнастика для глаз', onclick: () => api.act('eyes:start') }),
+          el('button', { class: 'ghost', text: 'Размялся', title: 'Засчитать перерыв', onclick: () => api.act('break:ack') }),
+          P.dndBtn,
+          el('button', { class: 'ghost', text: 'Погладить', onclick: () => api.act('pet') }),
+          el('button', { class: 'ghost', text: 'Поболтать', onclick: () => api.act('chat') }),
+        ]),
+        P.stats,
+      ]],
+      ['Дела', [
+        el('div', { class: 'task-add' }, [P.input, el('button', { text: '+', title: 'Добавить дело', onclick: addTask })]),
+        el('div', { class: 'hint', text: '«в 15:30 созвон», «завтра в 9 отчёт», «каждые 2 часа вода»' }),
+        P.taskList,
+        P.clearDone,
+      ]],
+      ['Чат', [P.ask, P.askHint]],
+      ['Ещё', [
+        el('div', { class: 'card' }, [P.streak, P.week, P.weekSum]),
+        el('button', { text: 'Конструктор поведения', title: 'Собрать поведение Сени из блоков', onclick: () => api.act('editor:open') }),
+        el('details', {}, [el('summary', { text: 'Настройки' }), P.settings]),
+        el('div', { class: 'row' }, [
+          el('button', { class: 'ghost', text: 'Спрятать', title: 'Скрыть Сеню; вернуть — через иконку в трее или Ctrl+Alt+S', onclick: () => api.act('app:hide') }),
+          el('button', { class: 'danger', text: 'Выход', onclick: () => api.act('app:quit') }),
+        ]),
+      ]],
+    ];
+    const pages = tabs.map(([, nodes]) => el('div', { class: 'page' }, nodes));
+    const buttons = tabs.map(([name], i) => el('button', { class: 'tab', text: name, onclick: () => showTab(i) }));
+    function showTab(index) {
+      pages.forEach((page, i) => { page.hidden = i !== index; });
+      buttons.forEach((button, i) => button.classList.toggle('on', i === index));
+    }
+    showTab(0);
+
     panel.replaceChildren(
       el('div', { class: 'p-head' }, [
-        el('b', { text: 'senya@desktop:~$' }),
+        el('b', { text: 'Сеня' }),
         P.dndChip,
         el('button', { class: 'ghost', text: 'x', title: 'Закрыть меню', onclick: togglePanel }),
       ]),
-      P.stats,
-      el('div', { class: 'card' }, [
-        P.pomoTime, P.pomoPhase,
-        el('div', { class: 'row' }, [P.pomoStart, P.pomoSkip, P.pomoStop]),
-      ]),
-      el('div', { class: 'grid3' }, [
-        el('button', { class: 'ghost', text: 'Глаза', title: 'Гимнастика для глаз', onclick: () => api.act('eyes:start') }),
-        el('button', { class: 'ghost', text: 'Разминка', title: 'Упражнение на 30 секунд', onclick: () => api.act('exercise:start') }),
-        el('button', { class: 'ghost', text: 'Размялся', title: 'Засчитать перерыв', onclick: () => api.act('break:ack') }),
-        el('button', { class: 'ghost', text: 'Погладить', onclick: () => api.act('pet') }),
-        el('button', { class: 'ghost', text: 'Поболтать', onclick: () => api.act('chat') }),
-        P.dndBtn,
-      ]),
-      el('div', { class: 'card' }, [
-        el('h3', { text: 'СПИСОК ДЕЛ' }),
-        el('div', { class: 'task-add' }, [P.input, el('button', { text: '+', onclick: addTask })]),
-        el('div', { class: 'hint', text: '«в 15:30 созвон», «завтра в 9 отчёт», «каждый день в 9 зарядка», «каждые 2 часа вода»' }),
-        P.taskList,
-        P.clearDone,
-      ]),
-      el('div', { class: 'card' }, [
-        el('h3', { text: 'СПРОСИТЬ СЕНЮ' }),
-        P.ask,
-        P.askHint,
-      ]),
-      el('div', { class: 'card' }, [
-        el('h3', { text: 'НЕДЕЛЯ' }),
-        P.streak, P.week, P.weekSum,
-      ]),
-      el('details', {}, [el('summary', { text: 'Настройки' }), P.settings]),
-      el('div', { class: 'row' }, [
-        el('button', { class: 'ghost', text: 'Конструктор', title: 'Собрать поведение Сени из блоков', onclick: () => api.act('editor:open') }),
-        el('button', { class: 'ghost', text: 'Спрятать', title: 'Скрыть Сеню; вернуть — через иконку в трее или Ctrl+Alt+S', onclick: () => api.act('app:hide') }),
-        el('button', { class: 'danger', text: 'Выход', onclick: () => api.act('app:quit') }),
-      ]),
+      el('div', { class: 'tabs' }, buttons),
+      ...pages,
     );
   }
 
@@ -282,7 +291,7 @@
 
   function renderPanel(s) {
     const st = s.stats;
-    P.stats.textContent = `сегодня: перерывы=${st.breaks} разминки=${st.exercises} помодоро=${st.pomodoros} дела=${st.tasks} актив=${st.activeMin}м`;
+    P.stats.textContent = `Сегодня: перерывы ${st.breaks} · разминки ${st.exercises} · помодоро ${st.pomodoros} · дела ${st.tasks}`;
 
     const d = s.dnd;
     P.dndChip.hidden = !d.active;
@@ -491,7 +500,6 @@
     if (!panel.hidden) {
       renderPanel(state);
       scheduleAutoClose();
-      setTimeout(() => P.input.focus(), 50);
     }
   }
   document.addEventListener('keydown', (e) => {
@@ -632,7 +640,7 @@
   api.onCursor(onCursor);
   api.onExerciseStart(() => { closeBubble(); Sound.play('work'); });
   api.onSound((name) => Sound.play(name));
-  api.onOpenPanel(() => { if (panel.hidden) togglePanel(); else P.input.focus(); });
+  api.onOpenPanel(() => { if (panel.hidden) togglePanel(); });
   api.onReminder((r) => pushBubble(r));
   api.onCelebrate((r) => pushBubble({ kind: 'happy', text: r.text, actions: [] }, { beepOn: false }));
   api.onEyesStart((r) => {

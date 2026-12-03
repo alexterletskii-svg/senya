@@ -463,6 +463,7 @@ class Runtime {
     }
   }
 
+  // token меняется при остановке: все уже запущенные правила прекращаются
   async run(rule) {
     if (this.running.has(rule.id)) return;
     const token = this.token;

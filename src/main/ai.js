@@ -62,7 +62,7 @@ class Chat {
     }
     const base = (this.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com').replace(/\/+$/, '');
     const body = {
-      model: this.env.DEEPSEEK_MODEL || 'deepseek-chat',
+      model: this.env.DEEPSEEK_MODEL || 'deepseek-flash',
       messages: buildMessages({ history: this.history, userText: text, context }),
       max_tokens: 300,
       temperature: 0.8,

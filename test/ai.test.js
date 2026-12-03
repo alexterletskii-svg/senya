@@ -26,7 +26,7 @@ test('запрос: адрес, ключ в заголовке, сообщени
   assert.equal(spy.url, 'https://api.deepseek.com/chat/completions');
   assert.equal(spy.opts.headers.Authorization, 'Bearer sk-test');
   const body = JSON.parse(spy.opts.body);
-  assert.equal(body.model, 'deepseek-chat');
+  assert.equal(body.model, 'deepseek-flash');
   assert.equal(body.messages[0].role, 'system');
   assert.match(body.messages[0].content, /настроение: бодрый/);
   assert.deepEqual(body.messages.at(-1), { role: 'user', content: 'как дела?' });
