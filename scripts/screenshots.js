@@ -20,7 +20,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 app.whenReady().then(async () => {
   ipcMain.handle('get-state', () => state({ mood: 'energetic' }));
   ipcMain.on('act', () => {});
-  ipcMain.on('layout', () => {});
+  ipcMain.on('click-through', () => {});
   ipcMain.on('drag', () => {});
 
   const win = new BrowserWindow({

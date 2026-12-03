@@ -22,8 +22,6 @@ let chat = null;
 let stopGuard = () => {};
 let anchor = null;
 let drag = null;
-let fullMode = false;
-let lastSize = { w: 200, h: 240 };
 
 const ROBOT_W = 176;
 const ROBOT_H = 186;
@@ -61,30 +59,35 @@ function defaultAnchor() {
   return { x: wa.x + wa.width - 16, y: wa.y + wa.height - 8 };
 }
 
-// anchor — правый нижний угол окна; не даём ему уйти за край экрана
-function clampAnchor(a, w, h) {
-  const d = screen.getDisplayNearestPoint({ x: a.x - 1, y: a.y - 1 }).workArea;
+// anchor — правый нижний угол робота; не даём ему уйти за край экрана
+function clampAnchor(a, area) {
   return {
-    x: Math.min(Math.max(a.x, d.x + w), d.x + d.width),
-    y: Math.min(Math.max(a.y, d.y + h), d.y + d.height),
+    x: Math.min(Math.max(a.x, area.x + ROBOT_W), area.x + area.width),
+    y: Math.min(Math.max(a.y, area.y + ROBOT_H), area.y + area.height),
   };
 }
 
-function applyBounds(w, h) {
-  if (!win) return;
-  lastSize = { w, h };
-  if (fullMode) {
-    const wa = screen.getDisplayNearestPoint({ x: anchor.x - 1, y: anchor.y - 1 }).workArea;
-    win.setBounds({ x: wa.x, y: wa.y, width: wa.width, height: wa.height });
-    return;
-  }
-  const shown = clampAnchor(anchor, w, h);
-  win.setBounds({ x: shown.x - w, y: shown.y - h, width: w, height: h });
+function areaAt(point) {
+  return screen.getDisplayNearestPoint(point).workArea;
 }
 
-function setFullMode(on) {
-  fullMode = Boolean(on);
-  applyBounds(lastSize.w, lastSize.h);
+// окно занимает весь экран и не двигается вслед за меню, поэтому ничего не мигает.
+// Высота на 1 пиксель меньше, чтобы Windows не считала окно полноэкранным
+function windowBounds(area) {
+  return { x: area.x, y: area.y, width: area.width, height: area.height - 1 };
+}
+
+function placement() {
+  const b = win.getBounds();
+  return { right: b.x + b.width - anchor.x, bottom: b.y + b.height - anchor.y };
+}
+
+function placeRobot() {
+  if (!win || win.isDestroyed()) return;
+  const area = areaAt({ x: anchor.x - 1, y: anchor.y - 1 });
+  anchor = clampAnchor(anchor, area);
+  win.setBounds(windowBounds(area));
+  send('place', placement());
 }
 
 function applyVisibility() {
@@ -95,12 +98,11 @@ function applyVisibility() {
 
 function createWindow(saved) {
   anchor = saved.anchor && Number.isFinite(saved.anchor.x) ? saved.anchor : defaultAnchor();
+  const area = areaAt({ x: anchor.x - 1, y: anchor.y - 1 });
+  anchor = clampAnchor(anchor, area);
   win = new BrowserWindow({
     title: 'Сеня',
-    width: 200,
-    height: 240,
-    x: anchor.x - 200,
-    y: anchor.y - 240,
+    ...windowBounds(area),
     minWidth: 1,
     minHeight: 1,
     transparent: true,
@@ -125,7 +127,15 @@ function createWindow(saved) {
   win.setMenuBarVisibility(false);
   win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
   win.once('ready-to-show', applyVisibility);
+  win.webContents.on('did-finish-load', placeRobot);
+  setClickThrough(true);
   win.webContents.once('did-finish-load', () => setTimeout(() => engine.greet(), 500));
+}
+
+// пустые места окна пропускают клики к программам под ним (на Linux это не поддерживается)
+function setClickThrough(on) {
+  if (!win || win.isDestroyed() || process.platform === 'linux') return;
+  win.setIgnoreMouseEvents(Boolean(on), { forward: true });
 }
 
 function summon() {
@@ -307,7 +317,6 @@ function wireIpc() {
     if (action === 'app:quit') return app.quit();
     if (action === 'app:hide') return toggleSilent(true);
     if (action === 'editor:open') return openEditor();
-    if (action === 'fullscreen') return setFullMode(payload);
     if (action === 'ai:ask') return void askAi(payload);
     if (action === 'settings:set' && payload && 'openAtLogin' in payload) {
       app.setLoginItemSettings({ openAtLogin: Boolean(payload.openAtLogin) });
@@ -322,29 +331,26 @@ function wireIpc() {
     }
   });
 
-  ipcMain.on('layout', (_e, { w, h }) => {
-    if (drag) return;
-    if (fullMode) return;
-    if (Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) {
-      applyBounds(Math.ceil(w), Math.ceil(h));
-    }
-  });
+  ipcMain.on('click-through', (_e, on) => setClickThrough(on));
 
   ipcMain.on('drag', (_e, m) => {
     if (!win) return;
     if (m.type === 'start') {
-      const b = win.getBounds();
-      drag = { x: b.x, y: b.y, w: b.width, h: b.height };
+      drag = { ...anchor };
     } else if (m.type === 'move' && drag) {
-      win.setPosition(Math.round(drag.x + m.dx), Math.round(drag.y + m.dy));
-    } else if (m.type === 'end' && drag) {
+      const next = { x: Math.round(drag.x + m.dx), y: Math.round(drag.y + m.dy) };
+      const area = areaAt(screen.getCursorScreenPoint());
+      anchor = clampAnchor(next, area);
       const b = win.getBounds();
-      anchor = clampAnchor({ x: b.x + b.width, y: b.y + b.height }, ROBOT_W, ROBOT_H);
+      if (b.x !== area.x || b.y !== area.y) win.setBounds(windowBounds(area));
+      send('place', placement());
+    } else if (m.type === 'end' && drag) {
       drag = null;
-      applyBounds(lastSize.w, lastSize.h);
       saveSoon();
     }
   });
+  screen.on('display-metrics-changed', placeRobot);
+  screen.on('display-removed', placeRobot);
 }
 
 function toggleSilent(value) {

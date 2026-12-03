@@ -21,15 +21,40 @@
   const robot = $('#robot');
 
   const appEl = $('#app');
-  let lastSize = '';
-  const reportLayout = () => {
-    const r = appEl.getBoundingClientRect();
-    const key = `${Math.ceil(r.width)}x${Math.ceil(r.height)}`;
-    if (key === lastSize) return;
-    lastSize = key;
-    api.layout(Math.ceil(r.width), Math.ceil(r.height));
-  };
-  new ResizeObserver(reportLayout).observe(appEl);
+  // позиция робота: отступы от правого нижнего угла окна
+  let place = null;
+  // меню открывается вверх и влево; у верхнего или левого края — вниз и вправо
+  function layoutApp() {
+    if (!place) return;
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    const robotRight = W - place.right - 8;
+    const robotBottom = H - place.bottom - 8;
+    const above = H - place.bottom;
+    const below = H - above + 186;
+    const flipY = appEl.offsetHeight > above && below > above;
+    const flipX = appEl.offsetWidth > W - place.right;
+    appEl.classList.toggle('flip-y', flipY);
+    appEl.classList.toggle('flip-x', flipX);
+    appEl.style.top = flipY ? `${robotBottom - 170 - 8}px` : 'auto';
+    appEl.style.bottom = flipY ? 'auto' : `${place.bottom}px`;
+    appEl.style.left = flipX ? `${robotRight - 160 - 8}px` : 'auto';
+    appEl.style.right = flipX ? 'auto' : `${place.right}px`;
+  }
+  new ResizeObserver(layoutApp).observe(appEl);
+  window.addEventListener('resize', layoutApp);
+  api.onPlace((p) => { place = p; layoutApp(); });
+
+  let passing = true;
+  function updateClickThrough(e) {
+    const hit = document.elementFromPoint(e.clientX, e.clientY);
+    const empty = !hit || hit === document.documentElement || hit === document.body || hit === appEl || hit.id === 'bubbles';
+    const next = empty && e.buttons === 0;
+    if (next === passing) return;
+    passing = next;
+    api.clickThrough(next);
+  }
+  document.addEventListener('mousemove', updateClickThrough);
 
   const flags = { drag: false, land: false, talk: false };
   function refreshClass() {
@@ -583,7 +608,6 @@
     stage.hidden = false;
     eyesT0 = performance.now();
     cancelAnimationFrame(eyesRaf);
-    api.act('fullscreen', true);
     const step = (now) => {
       const W = stage.clientWidth || 640;
       const H = stage.clientHeight || 300;
@@ -597,7 +621,6 @@
   function stopEyesUi() {
     cancelAnimationFrame(eyesRaf);
     stage.hidden = true;
-    api.act('fullscreen', false);
   }
   $('#eyes-cancel').addEventListener('click', () => api.act('eyes:cancel'));
 

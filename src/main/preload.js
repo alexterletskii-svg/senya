@@ -3,7 +3,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('senya', {
   act: (action, payload) => ipcRenderer.send('act', action, payload),
-  layout: (w, h) => ipcRenderer.send('layout', { w, h }),
+  clickThrough: (on) => ipcRenderer.send('click-through', on),
+  onPlace: (cb) => ipcRenderer.on('place', (_e, p) => cb(p)),
   dragStart: () => ipcRenderer.send('drag', { type: 'start' }),
   dragMove: (dx, dy) => ipcRenderer.send('drag', { type: 'move', dx, dy }),
   dragEnd: () => ipcRenderer.send('drag', { type: 'end' }),
