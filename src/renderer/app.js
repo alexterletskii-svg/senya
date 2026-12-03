@@ -439,7 +439,10 @@
     narrow: ['Узкие', 18, 52, 9],
   };
 
+  const THEMES = { soft: ['Мягкая'], light: ['Светлая'], terminal: ['Терминал'] };
+
   function applyLook(cfg) {
+    document.body.dataset.theme = THEMES[cfg.theme] ? cfg.theme : 'soft';
     const body = BODY_COLORS[cfg.bodyColor] || BODY_COLORS.violet;
     const eye = EYE_COLORS[cfg.eyeColor] || EYE_COLORS.amber;
     const shape = EYE_SHAPES[cfg.eyeShape] || EYE_SHAPES.rect;
@@ -480,6 +483,7 @@
 
   function renderSettings(cfg) {
     const nodes = [];
+    nodes.push(...swatchRow('Оформление меню', THEMES, 'theme', cfg.theme, false));
     nodes.push(...swatchRow('Цвет корпуса', BODY_COLORS, 'bodyColor', cfg.bodyColor, true));
     nodes.push(...swatchRow('Цвет глаз', EYE_COLORS, 'eyeColor', cfg.eyeColor, true));
     nodes.push(...swatchRow('Форма глаз', EYE_SHAPES, 'eyeShape', cfg.eyeShape, false));
@@ -641,7 +645,7 @@
     const prevMood = state ? state.mood : null;
     state = s;
     Sound.setConfig(s.settings);
-    const lookKey = `${s.settings.bodyColor}|${s.settings.eyeColor}|${s.settings.eyeShape}`;
+    const lookKey = `${s.settings.theme}|${s.settings.bodyColor}|${s.settings.eyeColor}|${s.settings.eyeShape}`;
     if (lookKey !== appliedLook) {
       appliedLook = lookKey;
       applyLook(s.settings);
